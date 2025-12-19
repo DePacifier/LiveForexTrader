@@ -14,6 +14,8 @@ class TradeWebhook(BaseModel):
     source: str | None = Field(default=None, description="Source of the alert, optional")
     strategy: str | None = Field(default=None, description="Strategy identifier, optional")
     nonce: str | None = Field(default=None, description="Unique identifier for the alert, optional")
+    # Optional authentication token inside payload for webhook callers
+    auth: str | None = Field(default=None, description="Optional webhook auth token")
 
     @field_validator("side")
     def validate_side(cls, v: str) -> str:

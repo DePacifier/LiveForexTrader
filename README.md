@@ -93,9 +93,8 @@ Example (curl):
 
 ```bash
 curl -X POST "https://your-public-domain/webhook/trade" \
-  -H "Authorization: Bearer $WEBHOOK_SECRET" \
   -H "Content-Type: application/json" \
-  -d '{"symbol":"EURUSD","side":"buy","volume":0.1}'
+  -d '{"symbol":"EURUSD","side":"buy","volume":0.1, "auth":"$WEBHOOK_SECRET"}'
 ```
 
 ## Security note

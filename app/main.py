@@ -51,20 +51,12 @@ async def handle_trade_webhook(request: Request, payload: TradeWebhook):
     Endpoint to receive TradingView webhook payloads. Validates the request,
     applies risk checks, and delegates to the broker.
     """
-    # Authenticate incoming webhook if a secret is configured
+    # Authenticate incoming webhook via payload `auth` if a secret is configured
     if settings.webhook_secret:
-        auth_header = request.headers.get("authorization")
-        header_secret = request.headers.get("x-webhook-secret")
-        valid = False
-        if auth_header and auth_header.lower().startswith("bearer "):
-            token = auth_header.split(None, 1)[1]
-            if token == settings.webhook_secret:
-                valid = True
-        if header_secret and header_secret == settings.webhook_secret:
-            valid = True
-        if not valid:
-            logger.warning("Unauthorized webhook request")
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"error": "unauthorized"})
+        if payload.auth != settings.webhook_secret:
+            logger.warning("Unauthorized webhook request: bad or missing payload auth")
+            # Use 403 to indicate the caller is not allowed to perform the action
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={"error": "bad auth"})
 
     # Use model_dump to avoid deprecation warning in Pydantic v2
     logger.info("Received webhook: %s", payload.model_dump())

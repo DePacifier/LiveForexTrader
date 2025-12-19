@@ -1,3 +1,4 @@
+import importlib
 import unittest
 from fastapi.testclient import TestClient
 
@@ -47,6 +48,36 @@ class TestWebhookEndpoint(unittest.TestCase):
         )
         # FastAPI returns 422 for validation errors
         self.assertEqual(resp.status_code, 422)
+
+    def test_webhook_requires_payload_auth_when_configured(self):
+        # configure secret on the running settings instance
+        main = importlib.import_module("app.main")
+        main.settings.webhook_secret = "supersecret"
+        client = TestClient(main.app)
+
+        # missing auth
+        resp = client.post(
+            "/webhook/trade",
+            json={"symbol": "EURUSD", "side": "buy", "volume": 0.1},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+        # wrong auth
+        resp = client.post(
+            "/webhook/trade",
+            json={"symbol": "EURUSD", "side": "buy", "volume": 0.1, "auth": "wrong"},
+        )
+        self.assertEqual(resp.status_code, 403)
+
+        # correct auth
+        resp = client.post(
+            "/webhook/trade",
+            json={"symbol": "EURUSD", "side": "buy", "volume": 0.1, "auth": "supersecret"},
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        # clean up
+        main.settings.webhook_secret = None
 
 
 if __name__ == "__main__":
